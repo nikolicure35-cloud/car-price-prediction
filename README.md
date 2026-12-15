@@ -1,13 +1,58 @@
-# Predikcija cene polovnih automobila
+# Used Car Price Prediction
 
-Regresioni projekat koji procenjuje cenu polovnog automobila u USD na osnovu marke, modela, godišta, kilometraže, stanja i drugih karakteristika. Podaci su dati u `data/cars.csv`.
+A machine learning regression project that estimates used-car listing prices in USD from vehicle characteristics such as make, model, year, mileage, fuel type, and condition.
 
-## Struktura
+Built with Python and scikit-learn, the project covers exploratory data analysis (EDA), data cleaning, feature engineering, model benchmarking, evaluation, and inference using a saved preprocessing and regression pipeline.
+
+## Key Results
+
+| Metric | Result |
+|---|---:|
+| Cleaned dataset | 56,244 listings |
+| Training / hold-out split | 44,995 / 11,249 |
+| Models compared | 5 |
+| Best model | Extra Trees Regressor |
+| Mean Absolute Error (MAE) | $1,114.89 |
+| Root Mean Squared Error (RMSE) | $2,726.85 |
+| R² | 0.8866 |
+
+Extra Trees achieved the lowest MAE on the shared hold-out split, explaining approximately 88.7% of the variance in listing prices on that split. Its MAE was approximately 49% lower than Ridge Regression's.
+
+## Technology Stack
+
+Python 3.10+ · pandas · NumPy · scikit-learn · Matplotlib · Seaborn · Jupyter · joblib
+
+## Machine Learning Workflow
+
+1. **Data cleaning:** normalize column names, remove invalid or non-positive target prices, and treat suspicious vehicle year, mileage, and engine displacement values as missing.
+2. **Feature engineering:** derive vehicle age, engine displacement in liters, annual mileage, a high-mileage indicator, and a combined make/model feature.
+3. **Preprocessing:** impute numeric values with medians and categorical values with the most frequent category; scale numeric features and one-hot encode categorical features. Unseen categories are handled at inference time.
+4. **Training and benchmarking:** fit five regression models using the same 80/20 split (random seed 42). Fit learned preprocessing transformations on training data only through scikit-learn pipelines.
+5. **Evaluation and selection:** compare MAE, MSE, RMSE, and R²; select the model with the lowest hold-out MAE.
+6. **Inference:** save the selected fitted pipeline, feature schema, and reference year using joblib and reuse them to predict prices for new vehicles.
+
+## Model Comparison
+
+| Model | MAE (USD) | RMSE (USD) | R² |
+|---|---:|---:|---:|
+| **Extra Trees** | **1,115** | **2,727** | **0.887** |
+| Random Forest | 1,150 | 2,807 | 0.880 |
+| HistGradientBoosting | 1,264 | 2,856 | 0.876 |
+| Decision Tree | 1,349 | 3,258 | 0.838 |
+| Ridge Regression | 2,202 | 4,371 | 0.709 |
+
+Results are from the committed [model comparison report](reports/model_comparison.csv) and [training summary](reports/training_summary.json). See [sample predictions](reports/sample_predictions.csv) for actual prices, predictions, and absolute errors.
+
+MAE represents the average absolute prediction error in dollars, not a guaranteed error bound. The larger RMSE indicates that some predictions have substantially larger errors.
+
+## Repository Structure
 
 ```text
 car-price-prediction/
-├── data/cars.csv
-├── notebooks/01_eda_and_modeling.ipynb
+├── data/
+│   └── cars.csv
+├── notebooks/
+│   └── 01_eda_and_modeling.ipynb
 ├── src/
 │   ├── data_cleaning.py
 │   ├── feature_engineering.py
@@ -16,85 +61,87 @@ car-price-prediction/
 │   ├── model_comparison.py
 │   ├── model_evaluation.py
 │   └── predict.py
-├── models/car_price_model.joblib
+├── models/
+│   └── car_price_model.joblib
 ├── reports/
+│   ├── model_comparison.csv
+│   ├── sample_predictions.csv
+│   └── training_summary.json
 ├── requirements.txt
 └── README.md
 ```
 
-## Pokretanje
+## Getting Started
 
-Potrebni su Python 3.10 ili noviji. Iz osnovnog direktorijuma projekta pokreni:
+Requires Python 3.10 or later.
 
 ```bash
+git clone https://github.com/nikolicure35-cloud/car-price-prediction.git
+cd car-price-prediction
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python src/data_cleaning.py
-python src/model_training.py
-python src/model_evaluation.py
 ```
 
-Skripta za treniranje sama obavlja čišćenje i inženjering karakteristika, pravi isti reproducibilan 80/20 train/test split za sve modele i čuva najbolji pipeline. `data_cleaning.py` je izdvojen i može se pokrenuti samostalno; generiše `data/cars_clean.csv`.
+Activate the virtual environment:
 
-Za pregled analize otvori `notebooks/01_eda_and_modeling.ipynb` u Jupyter Lab-u ili Notebook-u. Za poređenje pokreni `python src/model_comparison.py` (isto treniranje, pet modela). Rezultati se upisuju u `reports/model_comparison.csv`, `reports/sample_predictions.csv` i `reports/training_summary.json`.
-
-## Javni GitHub repozitorijum
-
-Projekat je objavljen javno: https://github.com/nikolicure35-cloud/car-price-prediction
-
-Za kopiju projekta pokreni `git clone https://github.com/nikolicure35-cloud/car-price-prediction.git`.
-
-## Predikcija za novi automobil
-
-Kad je model istreniran:
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
 ```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Install dependencies, train the models, and inspect the results:
+
+```bash
+pip install -r requirements.txt
+python src/model_training.py
+python src/model_evaluation.py
 python src/predict.py
 ```
 
-Ili pozovi funkciju iz Python-a:
+Training performs cleaning and feature engineering automatically and generates the model and reports. To export a cleaned dataset separately, run `python src/data_cleaning.py`. To repeat the model comparison, run `python src/model_comparison.py`.
+
+For exploratory analysis, open the [EDA and modeling notebook](notebooks/01_eda_and_modeling.ipynb) in Jupyter.
+
+## Example Prediction
+
+After training, run the example in `src/predict.py` or import the prediction function from the repository root:
 
 ```python
 from src.predict import predict_price
 
 car = {
-    "make": "volkswagen", "model": "golf", "year": 2014,
-    "condition": "with mileage", "mileage_km": 180000,
-    "fuel_type": "diesel", "volume_cm3": 1600, "color": "black",
-    "transmission": "mechanics", "drive_unit": "front-wheel drive", "segment": "c"
+    "make": "volkswagen",
+    "model": "golf",
+    "year": 2014,
+    "condition": "with mileage",
+    "mileage_km": 180000,
+    "fuel_type": "diesel",
+    "volume_cm3": 1600,
+    "color": "black",
+    "transmission": "mechanics",
+    "drive_unit": "front-wheel drive",
+    "segment": "c",
 }
-print(predict_price(car))
+
+print(f"Estimated price: ${predict_price(car):,.2f}")
 ```
 
-Funkcija prihvata i izvorne nazive `mileage(kilometers)` i `volume(cm3)`. Ne unosi se `priceUSD` prilikom predikcije.
+The output is an estimated listing price in USD. The prediction function also accepts the original CSV field names `mileage(kilometers)` and `volume(cm3)`. Do not supply the target price as an input.
 
-## Obrada podataka i odluke
+## Limitations and Next Steps
 
-- Cilj je `priceUSD`, preimenovan u `price_usd` nakon učitavanja.
-- Izbačeni su samo redovi bez validne, pozitivne ciljne cene. Sumnjivo godište, kilometraža ili zapremina tretiraju se kao nedostajuće, a ne brišu ceo oglas.
-- Nedostajuće numeričke vrednosti popunjavaju se medianom, kategorijske najčešćom vrednošću. Nepoznate kategorije pri predikciji se prihvataju bez greške.
-- Izvedene karakteristike: starost automobila u odnosu na godinu treniranja, litri motora, prosečna kilometraža godišnje, indikator velike kilometraže i spoj marke/modela.
-- Koriste se kategorijske kolone sa OneHotEncoder-om i numeričke sa imputacijom i skaliranjem. Imputacija i kodiranje se uče samo na trening delu kroz sklearn Pipeline.
-- Ekstremno skupe i jeftine, ali pozitivne cene nisu automatski odbačene. One mogu biti stvarni oglasi; zato se MAE i primeri greške tumače uz raspon cena.
+- The dataset contains listing prices, not confirmed transaction prices.
+- The model does not account for geographic location, service history, equipment, or detailed vehicle damage.
+- Valid extreme prices are retained, which can contribute to large individual prediction errors.
+- The same hold-out split is used for model selection and reporting; a separate final test set or nested cross-validation would provide a more independent performance estimate.
+- Future improvements include temporal validation, hyperparameter tuning, and calibrated prediction intervals. Retraining results may vary with dependency versions and the reference year used for feature engineering.
 
-## Modeli i evaluacija
+This project is a portfolio demonstration of an end-to-end regression workflow, not a certified vehicle appraisal tool.
 
-Upoređuju se Ridge Regression, Decision Tree, Random Forest, Extra Trees i HistGradientBoosting. Svi koriste isti nasumični hold-out skup (20%, seed 42). Glavna metrika izbora je MAE, uz RMSE, MSE i R². MAE se izražava u dolarima i predstavlja prosečnu apsolutnu grešku predikcije.
+## Author
 
-Na fiksnoj podeli 80/20 (seed 42), Extra Trees je dao najmanji MAE. Test skup ima 11.249 oglasa.
-
-| Model | MAE ($) | RMSE ($) | R² |
-|---|---:|---:|---:|
-| Extra Trees | 1,115 | 2,727 | 0.887 |
-| Random Forest | 1,150 | 2,807 | 0.880 |
-| HistGradientBoosting | 1,264 | 2,856 | 0.876 |
-| Decision Tree | 1,349 | 3,258 | 0.838 |
-| Ridge Regression | 2,202 | 4,371 | 0.709 |
-
-Izbor Extra Trees znači da je prosečna apsolutna greška na test skupu oko $1.115 po oglasu. Veći RMSE ukazuje da postoje i znatno veći pojedinačni promašaji, naročito kod skupljih vozila. Detaljne metrike i primeri su u `reports/`. Finalni model sa pretprocesiranjem čuva se u `models/car_price_model.joblib`.
-
-## Ograničenja
-
-Rezultat je procena zasnovana na ovom skupu oglasa, a ne zvanična tržišna procena. Nasumična podela meri performanse na sličnim podacima iz istog skupa; za procenu budućih tržišnih cena bolja bi bila vremenska validacija sa datumom oglasa. Model ne koristi lokaciju, servisnu istoriju, opremu, oštećenja niti stvarnu cenu transakcije. Preporuka je da se predikcija koristi kao orijentir i prikaže sa opsegom/objašnjenjem greške.
+Uroš Nikolić — [GitHub](https://github.com/nikolicure35-cloud)
